@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import * as stylex from "@stylexjs/stylex"
+import { breakpoints } from "@ui/theme/breakpoints.stylex"
 import { color, font, leading, radius, shadow, space, text } from "@ui/theme/tokens.stylex"
 import { CopyButton } from "./copy-button"
 
@@ -45,6 +46,8 @@ const styles = stylex.create({
     fontFamily: font.mono,
     fontSize: text.compact,
     lineHeight: leading.code,
+    whiteSpace: { default: "pre", [breakpoints.maxSm]: "pre-wrap" },
+    overflowWrap: { default: "normal", [breakpoints.maxSm]: "anywhere" },
     tabSize: 2,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
     outlineWidth: 2,

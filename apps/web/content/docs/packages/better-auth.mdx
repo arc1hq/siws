@@ -4,7 +4,7 @@ excerpt: Drop-in Sign In With Solana plugin for better-auth with server and clie
 rank: 1
 ---
 
-A [better-auth](https://www.better-auth.com/) plugin that handles the complete SIWS flow -- nonce generation, message building, signature verification, user management, and session creation.
+A [better-auth](https://www.better-auth.com/) plugin that handles the complete SIWS flow—nonce generation, message building, signature verification, user management, and session creation.
 
 ## Server Plugin
 
@@ -35,13 +35,13 @@ The message `domain` and `uri` come from the `domain` / `uri` options, or from t
 |--------|------|---------|-------------|
 | `domain` | `string?` | `baseURL` host | RFC 3986 authority bound into the message, e.g. `example.com` or `localhost:3000` |
 | `uri` | `string?` | `baseURL` origin | URI written into the message |
-| `statement` | `string?` | -- | Statement shown when signing |
+| `statement` | `string?` |—| Statement shown when signing |
 | `expirationTime` | `number?` | `300` | Expiration in seconds |
 | `cluster` | `Cluster?` | `'mainnet-beta'` | Default Solana cluster |
-| `resources` | `string[]?` | -- | Resource URIs to include |
+| `resources` | `string[]?` |—| Resource URIs to include |
 | `emailDomainName` | `string?` | `'siws.local'` | Domain for synthetic emails |
 | `anonymous` | `boolean?` | `true` | Allow sign-up without email |
-| `schema` | `object?` | -- | Custom `solanaAddress` table schema |
+| `schema` | `object?` |—| Custom `solanaAddress` table schema |
 
 ## Client Plugin
 

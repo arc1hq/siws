@@ -1,3 +1,4 @@
+import Link from "next/link"
 import * as stylex from "@stylexjs/stylex"
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 import { breakpoints } from "@ui/theme/breakpoints.stylex"
@@ -10,31 +11,16 @@ import { LinkButton } from "@/components/link-button"
 import { siteConfig } from "@/lib/site"
 import { accent } from "@/styles/shell.stylex"
 
-const serverCode = `import { SiwsMessageBuilder, generateNonce, verifySignature } from "@siws/core"
+const authCode = `import { betterAuth } from "better-auth"
+import { siws } from "@siws/better-auth"
 
-// GET /nonce: build the message the wallet will sign
-const nonce = generateNonce()
-await nonces.save(address, nonce)
-
-const message = new SiwsMessageBuilder()
-  .domain("example.com")
-  .address(address)
-  .uri("https://example.com/auth")
-  .nonce(nonce)
-  .issuedAt(new Date())
-  .expirationTime(new Date(Date.now() + 10 * 60_000))
-  .cluster("mainnet-beta")
-  .build()
-
-return { message: message.toMessage() }
-
-// POST /verify: check the signature, domain and nonce
-const result = await verifySignature(body.message, body.signature, body.address, {
-  domain: "example.com",
-  nonce: await nonces.consume(body.address),
+export const auth = betterAuth({
+  baseURL: "https://example.com",
+  database, // nonces, users and sessions are stored here
+  plugins: [siws({ statement: "Sign in to Example" })],
 })
 
-if (!result.success) return unauthorized(result.error.code)`
+// then: npx @better-auth/cli migrate`
 
 const clientCode = `import bs58 from "bs58"
 import { createAuthClient } from "better-auth/client"
@@ -42,9 +28,14 @@ import { siwsClient } from "@siws/better-auth/client"
 
 const auth = createAuthClient({ plugins: [siwsClient()] })
 
-const { data } = await auth.siws.getNonce({ address, cluster: "mainnet-beta" })
+// 1. Issue: the server returns a message with a fresh nonce
+const { data, error } = await auth.siws.getNonce({ address, cluster: "mainnet-beta" })
+if (error || !data) throw error
+
+// 2. Sign: the wallet signs the exact message string
 const signature = await wallet.signMessage(new TextEncoder().encode(data.message))
 
+// 3. Verify: checks signature, domain, nonce and cluster
 await auth.siws.verify({
   message: data.message,
   signature: bs58.encode(signature),
@@ -52,34 +43,55 @@ await auth.siws.verify({
   cluster: "mainnet-beta",
 })`
 
-const betterAuthCode = `import { betterAuth } from "better-auth"
-import { siws } from "@siws/better-auth"
+const serverCode = `import { SiwsMessageBuilder, generateNonce, verifySignature } from "@siws/core"
 
-// Adds /siws/nonce and /siws/verify, stores nonces and creates sessions.
-export const auth = betterAuth({
-  baseURL: "https://example.com",
-  plugins: [siws({ statement: "Sign in to Example" })],
-})`
+// GET /nonce?address=...
+const nonce = generateNonce()
+await nonces.save(address, nonce, { ttl: 300 })
+
+const message = new SiwsMessageBuilder()
+  .domain("example.com")
+  .address(address)
+  .statement("Sign in to Example")
+  .uri("https://example.com/auth")
+  .nonce(nonce)
+  .issuedAt(new Date())
+  .expirationTime(new Date(Date.now() + 5 * 60_000))
+  .cluster("mainnet-beta")
+  .build()
+
+return { message: message.toMessage() }
+
+// POST /verify { message, signature, address }
+const nonce = await nonces.consume(address)
+if (!nonce) return unauthorized("INVALID_OR_EXPIRED_NONCE")
+
+const result = await verifySignature(message, signature, address, {
+  domain: "example.com",
+  nonce,
+})
+if (!result.success) return unauthorized(result.error.code)
+if (result.data.cluster !== "mainnet-beta") return unauthorized("CLUSTER_MISMATCH")`
 
 const tabs = [
-  { name: "server.ts", code: serverCode },
+  { name: "auth.ts", code: authCode },
   { name: "client.ts", code: clientCode },
-  { name: "auth.ts", code: betterAuthCode },
+  { name: "core.ts", code: serverCode },
 ].map((tab) => ({ ...tab, highlighted: <Highlight code={tab.code} /> }))
 
 const steps = [
   { n: "01", title: "Issue", who: "server", text: "Build a message with a fresh nonce, bound to your domain and cluster." },
-  { n: "02", title: "Sign", who: "wallet", text: "The user reads it and signs once. Nothing is sent to the chain." },
+  { n: "02", title: "Sign", who: "wallet", text: "The user reads exactly what they approve and signs it once." },
   { n: "03", title: "Verify", who: "server", text: "Check the Ed25519 signature, domain and nonce, then start a session." },
 ]
 
 const guarantees = [
   { title: "Readable", text: "Users see plain text in their wallet, not a hex blob." },
-  { title: "No transaction", text: "One signMessage call. No fees, nothing on-chain." },
-  { title: "Replay-proof", text: "Each nonce is accepted once. The better-auth plugin stores and expires them." },
+  { title: "Replay-proof", text: "Each nonce is accepted once. The better-auth plugin stores and expires them for you." },
   { title: "Domain-bound", text: "Servers reject messages issued for another domain." },
   { title: "Strict parsing", text: "One canonical format. Unknown or duplicate lines fail." },
-  { title: "Cluster-aware", text: "mainnet-beta, devnet and testnet messages can't be mixed." },
+  { title: "Cluster-aware", text: "The cluster is signed in. The plugin rejects mismatches; with core, check result.data.cluster." },
+  { title: "Specified", text: "A written grammar and test vectors, so any language can implement it." },
 ]
 
 const s = stylex.create({
@@ -137,7 +149,21 @@ const s = stylex.create({
     alignItems: "start",
     gap: { default: space.s6, [breakpoints.lg]: space.s12 },
   },
-  aside: { display: "flex", flexDirection: "column", gap: space.s5 },
+  aside: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s5,
+    position: { default: "static", [breakpoints.lg]: "sticky" },
+    top: space.s8,
+  },
+  sr: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+  },
   cards: { display: "flex", flexDirection: "column", gap: space.s2 },
   grid: {
     display: "grid",
@@ -176,9 +202,9 @@ export default function Home() {
           </div>
           <p {...stylex.props(s.trust)}>
             Modeled on EIP-4361 (Sign-In with Ethereum).{" "}
-            <a href="/docs/specification" {...stylex.props(h.textLink)}>
+            <Link href="/docs/specification" {...stylex.props(h.textLink)}>
               Read the specification
-            </a>
+            </Link>
           </p>
         </div>
         <MessageSpecimen />
@@ -197,7 +223,10 @@ export default function Home() {
               <div {...stylex.props(s.stepHead)}>
                 <span {...stylex.props(s.stepN)}>{step.n}</span>
                 <span {...stylex.props(s.stepTitle)}>{step.title}</span>
-                <span {...stylex.props(s.who)}>{step.who}</span>
+                <span {...stylex.props(s.who)}>
+                  <span {...stylex.props(s.sr)}>on the </span>
+                  {step.who}
+                </span>
               </div>
               <p {...stylex.props(s.stepText)}>{step.text}</p>
             </li>
@@ -214,16 +243,16 @@ export default function Home() {
                 Two endpoints and a signature
               </h2>
               <p {...stylex.props(h.body)}>
-                Use the core library in any backend, or add the better-auth plugin and get nonce storage and
-                sessions for free.
+                Add the better-auth plugin for nonce storage and sessions out of the box, or use the core
+                library with any backend.
               </p>
             </div>
             <nav aria-label="Packages" {...stylex.props(s.cards)}>
-              <CardLink href="/docs/packages/core" name="@siws/core" mono>
-                Build, parse and verify messages.
-              </CardLink>
               <CardLink href="/docs/packages/better-auth" name="@siws/better-auth" mono>
                 Drop-in plugin for better-auth.
+              </CardLink>
+              <CardLink href="/docs/packages/core" name="@siws/core" mono>
+                Build, parse and verify messages anywhere.
               </CardLink>
             </nav>
           </div>
@@ -235,7 +264,7 @@ export default function Home() {
         <div {...stylex.props(h.sectionHead)}>
           <span {...stylex.props(h.kicker)}>What you get</span>
           <h2 id="get" {...stylex.props(h.h2)}>
-            Safe defaults, nothing to configure
+            Built-in protections
           </h2>
         </div>
         <dl {...stylex.props(s.grid)}>
@@ -250,6 +279,7 @@ export default function Home() {
 
       <section aria-labelledby="start" {...stylex.props(h.section)}>
         <div {...stylex.props(h.sectionHead)}>
+          <span {...stylex.props(h.kicker)}>Next</span>
           <h2 id="start" {...stylex.props(h.h2)}>
             Start building
           </h2>
@@ -258,11 +288,11 @@ export default function Home() {
           <CardLink href="/docs/installation" name="Installation">
             Add SIWS to your app in a few minutes.
           </CardLink>
-          <CardLink href="/docs/what-is-siws" name="What is SIWS?">
-            How it compares to signing a transaction.
+          <CardLink href="/docs/specification" name="Specification">
+            Message format, grammar and test vectors.
           </CardLink>
-          <CardLink href={siteConfig.links.github} name="GitHub" external>
-            Source, issues and releases.
+          <CardLink href="/docs/packages/better-auth" name="better-auth guide">
+            Configuration, endpoints and error codes.
           </CardLink>
         </div>
       </section>

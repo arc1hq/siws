@@ -12,11 +12,11 @@ export const color = stylex.defineVars({
   secondary: "light-dark(oklch(0.967 0.0032 255), oklch(0.269 0.014 262))",
   secondaryForeground: "light-dark(oklch(0.205 0.014 262), oklch(0.982 0.0026 255))",
   muted: "light-dark(oklch(0.967 0.0032 255), oklch(0.269 0.014 262))",
-  mutedForeground: "light-dark(oklch(0.556 0.012 255), oklch(0.708 0.012 255))",
+  mutedForeground: "light-dark(oklch(0.5 0.012 255), oklch(0.708 0.012 255))",
   destructive: "light-dark(oklch(0.577 0.245 27.325), oklch(0.704 0.191 22.216))",
   border: "light-dark(oklch(0.922 0.012 255), oklch(1 0 0 / 10%))",
   input: "light-dark(oklch(0.922 0.012 255), oklch(1 0 0 / 15%))",
-  ring: "light-dark(oklch(0.708 0.012 255), oklch(0.556 0.012 255))",
+  ring: "light-dark(oklch(0.55 0.012 255), oklch(0.708 0.012 255))",
 
   overlay: "light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 40%))",
   sidebar: "light-dark(oklch(0.982 0.0026 255), oklch(0.205 0.014 262))",
@@ -36,7 +36,7 @@ export const color = stylex.defineVars({
   keyHighlight: "light-dark(oklch(1 0 0 / 90%), oklch(1 0 0 / 7%))",
   keyDrop: "light-dark(oklch(0 0 0 / 4%), oklch(0 0 0 / 30%))",
 
-  tray: "light-dark(oklch(0.982 0.0026 255), oklch(0.17 0.014 262))",
+  tray: "light-dark(oklch(0.97 0.004 255), oklch(0.17 0.014 262))",
   raisedHighlight: "light-dark(transparent, oklch(1 0 0 / 4%))",
   raisedShadow: "light-dark(oklch(0.2 0 0 / 6%), oklch(0 0 0 / 16%))",
   raisedRing: "light-dark(oklch(0 0 0 / 4%), oklch(0 0 0 / 40%))",
@@ -112,7 +112,7 @@ export const radius = stylex.defineConsts({
 })
 
 export const shadow = stylex.defineConsts({
-  ring: `0 0 0 2px color-mix(in oklab, ${color.ring} 30%, transparent)`,
+  ring: `0 0 0 2px ${color.ring}`,
   ringInvalid: `0 0 0 2px ${color.invalidRing}`,
   rowRing: `0 0 0 2px ${color.ring}`,
 

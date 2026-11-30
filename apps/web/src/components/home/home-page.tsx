@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 import * as stylex from "@stylexjs/stylex"
 import { breakpoints } from "@ui/theme/breakpoints.stylex"
-import { color, duration, ease, font, leading, radius, space, text, tracking } from "@ui/theme/tokens.stylex"
+import { color, duration, ease, font, leading, radius, space, text } from "@ui/theme/tokens.stylex"
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 import GitHubIcon from "@siws/icons/GitHubIcon"
 import { Brand } from "@/components/brand"
@@ -36,9 +36,9 @@ const styles = stylex.create({
   tools: { display: "flex", alignItems: "center", gap: space.s0_5 },
   navLink: {
     ...focus,
-    display: { default: "none", [breakpoints.sm]: "inline-flex" },
+    display: "inline-flex",
     alignItems: "center",
-    height: space.s8,
+    height: { default: space.s8, "@media (pointer: coarse)": space.s10 },
     paddingInline: space.s2_5,
     borderRadius: radius.md,
     fontSize: text.sm,
@@ -51,8 +51,8 @@ const styles = stylex.create({
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    width: space.s8,
-    height: space.s8,
+    width: { default: space.s8, "@media (pointer: coarse)": space.s10 },
+    height: { default: space.s8, "@media (pointer: coarse)": space.s10 },
     borderRadius: radius.md,
     color: { default: color.mutedForeground, ":hover": color.foreground },
     "--carbon-icon-size": space.s4,
@@ -72,7 +72,20 @@ const styles = stylex.create({
     lineHeight: leading.xs,
     color: color.mutedForeground,
   },
-  footLinks: { display: "flex", gap: space.s4 },
+  footLinks: { display: "flex", gap: space.s5 },
+  wide: { display: { default: "none", [breakpoints.sm]: "inline-flex" } },
+  skip: {
+    position: "absolute",
+    insetInlineStart: space.s4,
+    top: { default: "-4rem", ":focus-visible": space.s3 },
+    zIndex: 10,
+    paddingInline: space.s3,
+    paddingBlock: space.s2,
+    borderRadius: radius.md,
+    backgroundColor: color.foreground,
+    color: color.background,
+    fontSize: text.sm,
+  },
 })
 
 export const homeStyles = stylex.create({
@@ -92,10 +105,10 @@ export const homeStyles = stylex.create({
     color: color.mutedForeground,
   },
   h2: {
-    fontSize: text.xl2,
-    lineHeight: leading.xl2,
+    fontSize: "clamp(1.75rem, 1.2rem + 1.6vw, 2.25rem)",
+    lineHeight: 1.15,
     fontWeight: 600,
-    letterSpacing: tracking.tight,
+    letterSpacing: "-0.025em",
     textWrap: "balance",
   },
   body: { fontSize: text.base, lineHeight: leading.base, color: color.mutedForeground, textWrap: "pretty" },
@@ -104,6 +117,7 @@ export const homeStyles = stylex.create({
     color: { default: color.mutedForeground, ":hover": color.foreground },
     textDecorationLine: { default: "none", ":hover": "underline" },
     textUnderlineOffset: "3px",
+    paddingBlock: { default: 0, "@media (pointer: coarse)": space.s2_5 },
     transitionProperty: "color",
     transitionDuration: duration.color,
     transitionTimingFunction: ease.standard,
@@ -119,6 +133,7 @@ export const homeStyles = stylex.create({
     textDecorationLine: "underline",
     textDecorationColor: { default: color.border, ":hover": color.foreground },
     textUnderlineOffset: "4px",
+    paddingBlock: { default: 0, "@media (pointer: coarse)": space.s2_5 },
     transitionProperty: "text-decoration-color",
     transitionDuration: duration.color,
   },
@@ -168,14 +183,20 @@ const pill = stylex.create({
 export function HomeShell({ children }: { children: ReactNode }) {
   return (
     <div {...stylex.props(styles.page)}>
+      <a href="#main" {...stylex.props(styles.skip)}>
+        Skip to content
+      </a>
       <header {...stylex.props(styles.top)}>
         <Brand />
         <nav aria-label="Main" {...stylex.props(styles.tools)}>
           <Link href="/docs/what-is-siws" {...stylex.props(styles.navLink)}>
             Docs
           </Link>
-          <Link href="/docs/specification" {...stylex.props(styles.navLink)}>
+          <Link href="/docs/specification" {...stylex.props(styles.navLink, styles.wide)}>
             Specification
+          </Link>
+          <Link href="/docs/packages/core" {...stylex.props(styles.navLink, styles.wide)}>
+            Packages
           </Link>
           <a
             href={siteConfig.links.github}
@@ -189,7 +210,7 @@ export function HomeShell({ children }: { children: ReactNode }) {
           <ThemeToggle />
         </nav>
       </header>
-      <main>{children}</main>
+      <main id="main">{children}</main>
       <footer {...stylex.props(styles.foot)}>
         <a href={siteConfig.links.license} target="_blank" rel="noopener noreferrer" {...stylex.props(homeStyles.footLink)}>
           MIT licensed
@@ -197,9 +218,6 @@ export function HomeShell({ children }: { children: ReactNode }) {
         <span {...stylex.props(styles.footLinks)}>
           <a href={siteConfig.links.github} target="_blank" rel="noopener noreferrer" {...stylex.props(homeStyles.footLink)}>
             GitHub
-          </a>
-          <a href={siteConfig.links.npm} target="_blank" rel="noopener noreferrer" {...stylex.props(homeStyles.footLink)}>
-            npm
           </a>
           <a href={siteConfig.links.release} target="_blank" rel="noopener noreferrer" {...stylex.props(homeStyles.footLink)}>
             v{siteConfig.version} on npm
