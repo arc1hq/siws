@@ -15,9 +15,9 @@ const styles = stylex.create({
     outlineOffset: 2,
     outlineColor: color.ring,
   },
-  mark: { width: space.s5, height: space.s5, flexShrink: 0 },
-  ink: { fill: color.foreground },
-  key: { fill: accent.seal },
+  mark: { width: space.s5, height: space.s5, flexShrink: 0, fill: "none" },
+  frame: { stroke: color.foreground },
+  check: { stroke: accent.seal },
   word: {
     fontSize: text.base,
     lineHeight: leading.base,
@@ -26,13 +26,14 @@ const styles = stylex.create({
   },
 })
 
-const overlap = "M13 9H15V11A4 4 0 0 1 11 15H9V13A4 4 0 0 1 13 9Z"
-
+/** A signed message: the brackets frame the message, the check is the verified signature. */
 export function BrandMark({ xstyle }: { xstyle?: stylex.StyleXStyles }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden {...stylex.props(styles.mark, xstyle)}>
-      <path fillRule="evenodd" d={`M6 2h5a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4z${overlap}`} {...stylex.props(styles.ink)} />
-      <path fillRule="evenodd" d={`M13 9h5a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4h-5a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4z${overlap}`} {...stylex.props(styles.key)} />
+      <g strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M8 3H6.5A3.5 3.5 0 0 0 3 6.5v11A3.5 3.5 0 0 0 6.5 21H8M16 3h1.5A3.5 3.5 0 0 1 21 6.5v11a3.5 3.5 0 0 1-3.5 3.5H16" {...stylex.props(styles.frame)} />
+        <path d="M8 12.4l2.8 2.8L16.2 9.6" {...stylex.props(styles.check)} />
+      </g>
     </svg>
   )
 }

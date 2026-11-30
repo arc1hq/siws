@@ -21,26 +21,27 @@ rank: 0
 ```ts title="server.ts"
 import { SiwsMessageBuilder, generateNonce, verifySignature } from '@siws/core'
 
-// 1. Build a message for the user to sign
+// 1. Issue: build a message with a fresh nonce and remember the nonce
+const nonce = generateNonce()
 const message = new SiwsMessageBuilder()
   .domain('example.com')
   .address(walletAddress)
   .uri('https://example.com/auth')
-  .nonce(generateNonce())
+  .nonce(nonce)
   .issuedAt(new Date())
   .cluster('mainnet-beta')
   .statement('Sign in to Example')
   .build()
 
-// 2. Send message.toMessage() to the client for signing
+// 2. Send message.toMessage() to the client; the wallet signs those exact bytes
 
-// 3. Verify the signature. Always pass `domain` and the nonce you issued;
+// 3. Verify the signed string. Always pass `domain` and the nonce you issued;
 //    omitting them disables domain binding and replay protection.
 const result = await verifySignature(
-  messageString,
-  signature,
+  signedMessage, // the string the wallet signed
+  signature, // base58-encoded Ed25519 signature
   walletAddress,
-  { domain: 'example.com', nonce: storedNonce }
+  { domain: 'example.com', nonce }
 )
 
 if (result.success) {
